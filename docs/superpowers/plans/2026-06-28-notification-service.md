@@ -1580,29 +1580,29 @@ async def handle_message(session, adapter, sqs_client, queue_url, sqs_msg, limit
     return "retried"
 
 def run(channel: str):
+    import asyncio
     s = get_settings()
     sqs_client = boto3.client("sqs", region_name=s.aws_region)
     adapter = build_registry()[channel]
     queue_url = s.queue_urls[channel]
     limiter = TokenBucket(rate_per_sec=10, capacity=20)
-    while True:
-        msgs = sqsm.receive(sqs_client, queue_url)
-        if not msgs:
-            continue
-        for m in msgs:
-            with SessionLocal() as session:
-                import anyio
-                anyio.from_thread  # placeholder import guard; use asyncio.run below
-                import asyncio
-                asyncio.run(handle_message(session, adapter, sqs_client, queue_url, m, limiter))
-                session.commit()
+
+    async def loop():
+        while True:
+            for m in sqsm.receive(sqs_client, queue_url):
+                with SessionLocal() as session:
+                    await handle_message(session, adapter, sqs_client,
+                                         queue_url, m, limiter)
+                    session.commit()
+
+    asyncio.run(loop())
 
 if __name__ == "__main__":
     import sys
     run(sys.argv[1])
 ```
 
-Note for implementer: replace the inline `asyncio.run` per-message with a single `asyncio`/`anyio` event loop driving the poll loop for efficiency; the per-message version above is correct but simplistic. Keep `handle_message` as the unit under test.
+`handle_message` is the unit under test; `run` is a thin long-poll loop around it driven by a single asyncio event loop.
 
 - [ ] **Step 5: Run tests to verify they pass**
 
@@ -1732,14 +1732,13 @@ git commit -m "feat: DLQ consumer marks notifications dead and fires alarm"
 from app.logging import redact_recipient
 
 def test_redact_keeps_last_4():
-    assert redact_recipient("user@example.com") == "************.com"[:-3] or \
-           redact_recipient("user@example.com").endswith("com")
+    # rule: replace all but last 4 chars with '*'
+    assert redact_recipient("user@example.com") == "*" * 12 + ".com"
 
 def test_redact_short():
+    # strings of length <= 4 are fully masked
     assert redact_recipient("a@b") == "***"
 ```
-
-(Implementer: tighten assertions to the exact masking rule chosen; rule is "replace all but last 4 chars with `*`, strings ≤4 chars → all `*`".)
 
 - [ ] **Step 2: Run test to verify it fails**
 
