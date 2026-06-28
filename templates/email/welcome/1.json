@@ -1,0 +1,5 @@
+{
+  "subject": "Welcome {{ name }}",
+  "body_html": "<p>Hi {{ name }}, welcome aboard!</p>",
+  "body_text": "Hi {{ name }}, welcome aboard!"
+}

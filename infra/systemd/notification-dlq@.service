@@ -1,0 +1,14 @@
+[Unit]
+Description=Notification DLQ Consumer (%i)
+After=network.target
+
+[Service]
+EnvironmentFile=/etc/notification/env
+ExecStart=/opt/notification/.venv/bin/python -m app.dlq %i
+WorkingDirectory=/opt/notification
+Restart=always
+KillSignal=SIGTERM
+TimeoutStopSec=60
+
+[Install]
+WantedBy=multi-user.target

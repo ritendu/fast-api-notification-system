@@ -1,0 +1,14 @@
+[Unit]
+Description=Notification API
+After=network.target
+
+[Service]
+EnvironmentFile=/etc/notification/env
+ExecStart=/opt/notification/.venv/bin/uvicorn app.api.main:app --host 0.0.0.0 --port 8000
+WorkingDirectory=/opt/notification
+Restart=always
+KillSignal=SIGTERM
+TimeoutStopSec=30
+
+[Install]
+WantedBy=multi-user.target
