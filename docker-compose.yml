@@ -1,0 +1,12 @@
+services:
+  db:
+    image: postgres:16
+    environment:
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: notifications
+    ports: ["5432:5432"]
+  localstack:
+    image: localstack/localstack:3
+    environment:
+      SERVICES: sns,sqs,ses
+    ports: ["4566:4566"]
