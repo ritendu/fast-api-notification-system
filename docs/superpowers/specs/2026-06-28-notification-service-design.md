@@ -15,7 +15,7 @@ failures are recorded and routed to a dead-letter queue.
 ### Key decisions
 - **Goal:** production service called by other internal services.
 - **Infra:** AWS, committed to SQS.
-- **Channels (v1):** Email (SES), SMS (SNS or Twilio), Push (FCM/APNs) — all three.
+- **Channels (v1):** Email (SES), SMS (Twilio), Push (FCM/APNs) — all three.
 - **Queue topology:** single SNS topic fanning out to per-channel SQS queues.
 - **Persistence:** Postgres with full status tracking.
 - **Retries:** exponential backoff + jitter, transient vs. permanent classification.
