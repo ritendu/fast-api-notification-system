@@ -206,12 +206,14 @@ outbox
 
 ## 11. Tech stack
 
-- Python 3.12, FastAPI, Pydantic v2
+- Python 3.12+, FastAPI, Pydantic v2
 - SQLAlchemy + Alembic (Postgres)
 - boto3 (SNS/SQS/SES), Twilio SDK, FCM/APNs libs
+- Package manager: `uv` (`uv sync`, `uv run`, committed `uv.lock`)
 - Workers: standalone Python processes (asyncio long-poll), not in the API process
-- Testing: pytest; moto/localstack to fake SNS/SQS/SES locally; provider adapters
-  mocked at the interface
+- Local dev: docker-compose with Postgres + localstack (SNS/SQS/SES)
+- No automated test suite (per user direction); each build step is verified by a
+  smoke check (import / quick invocation)
 
 ## 12. Out of scope for v1
 
