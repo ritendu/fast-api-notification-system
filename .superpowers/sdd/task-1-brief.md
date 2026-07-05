@@ -1,35 +1,13 @@
 ### Task 1: Project scaffolding & configuration
 
 **Files:**
-- Create: `pyproject.toml`, `app/__init__.py`, `app/config.py`, `tests/__init__.py`, `tests/test_config.py`, `.gitignore`
+- Create: `pyproject.toml`, `app/__init__.py`, `app/config.py`, `.gitignore`
 
 **Interfaces:**
 - Consumes: nothing.
-- Produces: `app.config.Settings` (pydantic-settings) with fields `database_url: str`, `service_api_tokens: list[str]`, `sns_topic_arn: str`, `aws_region: str`, `queue_urls: dict[str, str]`, `dlq_urls: dict[str, str]`, `twilio_account_sid: str`, `twilio_auth_token: str`, `twilio_from: str`, `ses_from: str`, `fcm_credentials_json: str`, `env: str = "dev"`. Helper `get_settings() -> Settings` (cached).
+- Produces: `app.config.Settings` (pydantic-settings) with fields `env: str = "dev"`, `database_url: str`, `service_api_tokens: list[str]`, `aws_region: str`, `sns_topic_arn: str`, `queue_urls: dict[str, str]`, `dlq_urls: dict[str, str]`, `ses_from: str`, `twilio_account_sid: str`, `twilio_auth_token: str`, `twilio_from: str`, `fcm_credentials_json: str`. Helper `get_settings() -> Settings` (cached).
 
-- [ ] **Step 1: Write the failing test**
-
-```python
-# tests/test_config.py
-from app.config import Settings
-
-def test_settings_load_from_env(monkeypatch):
-    monkeypatch.setenv("DATABASE_URL", "postgresql+psycopg://u:p@localhost/db")
-    monkeypatch.setenv("SERVICE_API_TOKENS", '["tok-a","tok-b"]')
-    monkeypatch.setenv("AWS_REGION", "us-east-1")
-    monkeypatch.setenv("SNS_TOPIC_ARN", "arn:aws:sns:us-east-1:1:notifications")
-    s = Settings()
-    assert s.database_url.startswith("postgresql+psycopg")
-    assert "tok-a" in s.service_api_tokens
-    assert s.aws_region == "us-east-1"
-```
-
-- [ ] **Step 2: Run test to verify it fails**
-
-Run: `pytest tests/test_config.py -v`
-Expected: FAIL with `ModuleNotFoundError: No module named 'app.config'`
-
-- [ ] **Step 3: Write `pyproject.toml`**
+- [ ] **Step 1: Write `pyproject.toml`**
 
 ```toml
 [project]
@@ -50,15 +28,9 @@ dependencies = [
   "structlog>=24.1",
   "httpx>=0.27",
 ]
-
-[project.optional-dependencies]
-dev = ["pytest>=8.0", "pytest-asyncio>=0.23", "moto[sqs,sns,ses]>=5.0", "anyio>=4.0"]
-
-[tool.pytest.ini_options]
-asyncio_mode = "auto"
 ```
 
-- [ ] **Step 4: Write `app/config.py`**
+- [ ] **Step 2: Write `app/config.py`**
 
 ```python
 # app/config.py
@@ -86,17 +58,18 @@ def get_settings() -> Settings:
     return Settings()
 ```
 
-Create empty `app/__init__.py`, `tests/__init__.py`, and a `.gitignore` containing `.env`, `__pycache__/`, `*.pyc`, `.venv/`.
+Create empty `app/__init__.py`, and a `.gitignore` containing `.env`, `__pycache__/`, `*.pyc`, `.venv/`.
 
-- [ ] **Step 5: Run test to verify it passes**
+- [ ] **Step 3: Install deps & smoke check**
 
-Run: `pip install -e ".[dev]" && pytest tests/test_config.py -v`
-Expected: PASS
+Run: `uv sync` (creates `.venv` + `uv.lock`), then:
+`uv run python -c "from app.config import get_settings; s=get_settings(); print(s.aws_region, s.env)"`
+Expected: prints `us-east-1 dev` with no error.
 
-- [ ] **Step 6: Commit**
+- [ ] **Step 4: Commit**
 
 ```bash
-git add pyproject.toml app tests .gitignore
+git add pyproject.toml uv.lock app .gitignore
 git commit -m "feat: project scaffolding and settings"
 ```
 

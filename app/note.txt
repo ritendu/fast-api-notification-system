@@ -1,0 +1,43 @@
+  So instead, at request time you do only database work, but you write two things together:
+  - the notification ("here's the record")
+  - an outbox row ("...and remember to hand this to AWS")
+
+  Both save together or neither does. That's the safety.
+
+  Then a separate helper (the relay) runs on its own, over and over:
+
+  ▎ "Any outbox rows not handed to AWS yet? Hand them over, then check them off."
+
+
+For SQS you need to create two separate queues: one for the main notifications, and one for the dead-letter queue (DLQ) to catch any notifications that fail to be delivered after a certain number of retries.
+
+and in the main notification queue you need to enable dead letter queue functionality and set the Queue ARN of the DLQ. This way, if a message fails to be processed after the maximum number of retries, it will automatically be moved to the DLQ for further investigation.
+  EmailQueue
+    │
+    ├── Receive #1 ❌
+    ├── Receive #2 ❌
+    ├── Receive #3 ❌
+    ├── Receive #4 ❌
+    └── Receive #5 ❌
+            │
+            ▼
+        EmailDLQ
+
+
+ Maximium Retries 
+
+  If the relay fails to hand off a notification, it will retry. But if it keeps failing, we don't want to retry forever. So we set a maximum number of retries.
+
+  After that maximum is reached, the notification is moved to a dead-letter queue (DLQ) for further investigation. This ensures that we don't lose notifications and can handle failures gracefully.       
+
+So far we created EmailQueue and EmailDLQ , SMSQueue and SMSDLQ, PushQueue and PushDLQ
+
+After that we created subscriptions separately for Email, SMS and Push for sns and connected
+ to the respective queues.We have to set the filter policy for each subscription to ensure that only the relevant notifications are sent to each queue.
+ like in the message attributes
+
+ {
+  "channel": ["email"]
+}
+  Actually no need for vpc or permimission setup is required for SQS, and what it needs is the
+  application like FastAPI to send the notification to SQS, and then a separate process (the relay) to read from SQS and send the notification to AWS. so need permission sns:publish
